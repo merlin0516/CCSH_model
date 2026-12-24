@@ -1045,7 +1045,7 @@ for(const [g,items] of batches){
 finish.capture(r,scene,windows)
 const mode=document.querySelector('#mode'),map=document.querySelector('#map').getContext('2d')
 let lookout=0,x=gate,z=77,yaw=0,pitch=.27,topView=false,drag,keys={}
-const gameButton=document.querySelector('#gameMode'),gameHud=document.querySelector('#gameHud')
+const gameButton=document.querySelector('#gameMode'),gameAgainButton=document.querySelector('#gameAgain'),gameHud=document.querySelector('#gameHud')
 const targets=[]
 for(const [i,u] of [-28,-14,0,14,28].entries()){
  const target=new T.Group();target.position.set(u,1.45,fieldZ+2.4)
@@ -1062,16 +1062,23 @@ const botEye=new T.Mesh(new T.SphereGeometry(.16,14,10),new T.MeshStandardMateri
 botEye.position.set(0,.05,-.53);bot.add(botBody,botHalo,botEye);bot.visible=false;scene.add(bot)
 let playing=false,score=0,opponentScore=0,roundOver=false,nextOpponentTag=0
 function updateGameHud(){
+ document.body.classList.toggle('roundOver',roundOver)
  if(roundOver)gameHud.textContent=score>=targets.length?`你先完成 ${score} / 5　·　訓練機 ${opponentScore} / 5`:`訓練機先得五分　·　你 ${score} / 5`
  else gameHud.textContent=`標記練習　·　你 ${score} / 5　·　訓練機 ${opponentScore} / 5　·　點選或輕觸靶`
- gameButton.textContent=roundOver?'再來一局':'結束練習'
+ gameButton.textContent='結束練習'
+ gameAgainButton.textContent='再來一局'
 }
 gameButton.onclick=()=>{
- if(playing&&roundOver){score=0;opponentScore=0;roundOver=false;nextOpponentTag=performance.now()+12000;for(const target of targets)target.visible=true;updateGameHud();return}
+ if(playing){playing=false;document.body.classList.remove('playing','roundOver');for(const target of targets)target.visible=false;bot.visible=false;gameButton.textContent='開始標記練習';return}
  playing=!playing;document.body.classList.toggle('playing',playing)
  if(playing&&topView)toggle()
  if(playing){score=0;opponentScore=0;roundOver=false;nextOpponentTag=performance.now()+12000;x=14;z=-7;yaw=Math.PI;pitch=.12;lookout=0;for(const target of targets)target.visible=true;bot.visible=true;updateGameHud()}
- else{for(const target of targets)target.visible=false;bot.visible=false;gameButton.textContent='開始標記練習'}
+}
+gameAgainButton.onclick=()=>{
+ if(!playing||!roundOver)return
+ score=0;opponentScore=0;roundOver=false;nextOpponentTag=performance.now()+12000
+ for(const target of targets)target.visible=true
+ updateGameHud()
 }
 const overhead=new T.OrthographicCamera(-1,1,1,-1,.1,500)
 const labels=document.querySelector('#names')
@@ -1086,7 +1093,7 @@ let tilted=false
 angle.onclick=()=>{tilted=!tilted;angle.textContent=tilted?'切換正俯視':'切換斜視'}
 function toggle(){topView=!topView;document.body.classList.toggle('air',topView);mode.textContent=topView?'回到步行':'鳥瞰'}
 mode.onclick=toggle
-document.querySelectorAll('footer button:not(#mode):not(#gameMode)').forEach((b,i)=>b.onclick=()=>{
+document.querySelectorAll('footer button:not(#mode):not(#gameMode):not(#gameAgain)').forEach((b,i)=>b.onclick=()=>{
  lookout=0;[x,z,yaw,pitch]=[[gate,77,0,.27],[-2,26,0,.04],[0,-15,0,.25],[36,4,-Math.PI/2,.23]][i]
  if(topView)toggle()
 })
