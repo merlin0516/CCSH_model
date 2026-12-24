@@ -1063,8 +1063,8 @@ botEye.position.set(0,.05,-.53);bot.add(botBody,botHalo,botEye);bot.visible=fals
 let playing=false,score=0,opponentScore=0,roundOver=false,nextOpponentTag=0
 function updateGameHud(){
  document.body.classList.toggle('roundOver',roundOver)
- if(roundOver)gameHud.textContent=score>=targets.length?`你先完成 ${score} / 5　·　訓練機 ${opponentScore} / 5`:`訓練機先得五分　·　你 ${score} / 5`
- else gameHud.textContent=`標記練習　·　你 ${score} / 5　·　訓練機 ${opponentScore} / 5　·　點選或輕觸靶`
+ if(roundOver)gameHud.textContent=score>=targets.length?`你先完成 ${score} / 5　·　訓練機 ${opponentScore} / 5\n按「再來一局」重開，或結束練習返回漫遊`:`訓練機先得五分　·　你 ${score} / 5\n結束練習可返回漫遊，或再來一局`
+ else gameHud.textContent=`標記練習　·　你 ${score} / 5　·　訓練機 ${opponentScore} / 5\n點選或輕觸靶；訓練機每 12 秒得 1 分`
  gameButton.textContent='結束練習'
  gameAgainButton.textContent='再來一局'
 }
@@ -1135,7 +1135,7 @@ function frame(now){
   target.position.y=1.45+Math.sin(now*.0014+i*.83)*.2
  }
  if(playing){
-  bot.position.set(-8+Math.sin(now*.00046)*12,2.45+Math.sin(now*.0011)*.24,fieldZ+13+Math.cos(now*.00034)*4)
+  bot.position.set(14+Math.sin(now*.00046)*2.6,2.45+Math.sin(now*.0011)*.24,fieldZ+7+Math.cos(now*.00034)*2)
   if(!roundOver&&now>=nextOpponentTag){opponentScore++;nextOpponentTag+=12000;if(opponentScore>=5){roundOver=true;for(const target of targets)target.visible=false}updateGameHud()}
  }
  if(!topView){if(free(x+dx,z))x+=dx;if(free(x,z+dz))z+=dz
