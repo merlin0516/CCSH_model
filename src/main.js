@@ -1049,12 +1049,13 @@ const gameButton=document.querySelector('#gameMode'),gameHud=document.querySelec
 const targets=[]
 for(const [i,u] of [-28,-14,0,14,28].entries()){
  const target=new T.Group();target.position.set(u,1.45,fieldZ+2.4)
+ target.userData.homeX=u;target.userData.mover=i!==3
  const core=new T.Mesh(new T.SphereGeometry(.31,20,14),new T.MeshStandardMaterial({color:0x9beeff,emissive:0x168db8,emissiveIntensity:1.8,roughness:.3}))
  const ring=new T.Mesh(new T.TorusGeometry(.52,.075,10,28),new T.MeshStandardMaterial({color:0xc8ff8d,emissive:0x68a832,emissiveIntensity:1.4,roughness:.35}))
  target.add(core,ring);target.userData.index=i;target.visible=false;scene.add(target);targets.push(target)
 }
 let playing=false,score=0
-function updateGameHud(){gameHud.textContent=score===targets.length?'練習完成！　·　5 / 5':`標記練習　·　${score} / ${targets.length}`}
+function updateGameHud(){gameHud.textContent=score===targets.length?'練習完成！　·　5 / 5':`標記練習　·　${score} / ${targets.length}　·　4 個移動靶`}
 gameButton.onclick=()=>{
  playing=!playing;document.body.classList.toggle('playing',playing)
  if(playing&&topView)toggle()
@@ -1110,8 +1111,12 @@ function frame(now){
  const speed=dt*(keys.ShiftLeft||keys.ShiftRight?10:4.8)/Math.max(1,Math.hypot(f,s))
  const dx=speed*(s*Math.cos(yaw)-f*Math.sin(yaw)),dz=speed*(-f*Math.cos(yaw)-s*Math.sin(yaw))
  const state=[x,z,yaw,pitch,lookout,topView,tilted,playing,score,innerWidth,innerHeight].join(',')
- if((topView||(!f&&!s))&&state===previousFrame){requestAnimationFrame(frame);return}
+ if(!playing&&(topView||(!f&&!s))&&state===previousFrame){requestAnimationFrame(frame);return}
  previousFrame=state
+ if(playing)for(const [i,target] of targets.entries())if(target.userData.mover){
+  target.position.x=target.userData.homeX+Math.sin(now*.00085+i*1.17)*3.4
+  target.position.y=1.45+Math.sin(now*.0014+i*.83)*.2
+ }
  if(!topView){if(free(x+dx,z))x+=dx;if(free(x,z+dz))z+=dz
  if(f||s)lookout=0;cam.position.set(x,lookout||1.65+elevation(x,z),z);cam.rotation.set(pitch,yaw,0,'YXZ')}
  else{
