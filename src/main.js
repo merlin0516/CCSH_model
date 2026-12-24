@@ -1055,12 +1055,12 @@ for(const [i,u] of [-28,-14,0,14,28].entries()){
  target.add(core,ring);target.userData.index=i;target.visible=false;scene.add(target);targets.push(target)
 }
 let playing=false,score=0
-function updateGameHud(){gameHud.textContent=score===targets.length?'練習完成！　·　5 / 5':`標記練習　·　${score} / ${targets.length}　·　4 個移動靶`}
+function updateGameHud(){gameHud.textContent=score===targets.length?'練習完成！　·　5 / 5':`標記練習　·　${score} / ${targets.length}　·　點選或輕觸靶　·　4 個移動靶`}
 gameButton.onclick=()=>{
  playing=!playing;document.body.classList.toggle('playing',playing)
  if(playing&&topView)toggle()
  gameButton.textContent=playing?'結束練習':'開始標記練習'
- if(playing){score=0;for(const target of targets)target.visible=true;updateGameHud()}
+ if(playing){score=0;x=14;z=-7;yaw=Math.PI;pitch=.12;lookout=0;for(const target of targets)target.visible=true;updateGameHud()}
  else for(const target of targets)target.visible=false
 }
 const overhead=new T.OrthographicCamera(-1,1,1,-1,.1,500)
