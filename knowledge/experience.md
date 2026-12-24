@@ -77,3 +77,10 @@
 - 對手在寬螢幕可見不代表窄螢幕可見；把初始位置放在操場中央視野，讓手機使用者能直接看到它。
 
 **可用範圍：** 有多個固定浮層的手機頁面、遊戲 HUD 和小螢幕相機視野設計。
+
+## Fork 的 Pages 連結
+
+- Fork 可能保留來源 repo 的首頁及 Actions 連結；發布前檢查 README 是否指向目前 owner 的 Pages URL 和 workflow。
+- 以目前 repo 的 Pages 網址回應狀態檢查實際發布目標，再確認 Actions run 的 deploy job 成功。
+
+**可用範圍：** 從上游 fork 的 GitHub Pages 專案、README 發布連結和部署驗收。
