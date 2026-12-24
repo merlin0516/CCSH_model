@@ -1054,14 +1054,24 @@ for(const [i,u] of [-28,-14,0,14,28].entries()){
  const ring=new T.Mesh(new T.TorusGeometry(.52,.075,10,28),new T.MeshStandardMaterial({color:0xc8ff8d,emissive:0x68a832,emissiveIntensity:1.4,roughness:.35}))
  target.add(core,ring);target.userData.index=i;target.visible=false;scene.add(target);targets.push(target)
 }
-let playing=false,score=0
-function updateGameHud(){gameHud.textContent=score===targets.length?'練習完成！　·　5 / 5':`標記練習　·　${score} / ${targets.length}　·　點選或輕觸靶　·　4 個移動靶`}
+const bot=new T.Group()
+const botBody=new T.Mesh(new T.SphereGeometry(.58,20,14),new T.MeshStandardMaterial({color:0x9b8aff,emissive:0x513acc,emissiveIntensity:1.35,roughness:.35}))
+const botHalo=new T.Mesh(new T.TorusGeometry(.82,.09,10,30),new T.MeshStandardMaterial({color:0xffdf88,emissive:0x9d6c24,emissiveIntensity:1.3,roughness:.35}))
+botHalo.rotation.x=Math.PI/2
+const botEye=new T.Mesh(new T.SphereGeometry(.16,14,10),new T.MeshStandardMaterial({color:0xd7ffff,emissive:0x72dcff,emissiveIntensity:2}))
+botEye.position.set(0,.05,-.53);bot.add(botBody,botHalo,botEye);bot.visible=false;scene.add(bot)
+let playing=false,score=0,opponentScore=0,roundOver=false,nextOpponentTag=0
+function updateGameHud(){
+ if(roundOver)gameHud.textContent=score>=targets.length?`你先完成 ${score} / 5　·　訓練機 ${opponentScore} / 5`:`訓練機先得五分　·　你 ${score} / 5`
+ else gameHud.textContent=`標記練習　·　你 ${score} / 5　·　訓練機 ${opponentScore} / 5　·　點選或輕觸靶`
+ gameButton.textContent=roundOver?'再來一局':'結束練習'
+}
 gameButton.onclick=()=>{
+ if(playing&&roundOver){score=0;opponentScore=0;roundOver=false;nextOpponentTag=performance.now()+12000;for(const target of targets)target.visible=true;updateGameHud();return}
  playing=!playing;document.body.classList.toggle('playing',playing)
  if(playing&&topView)toggle()
- gameButton.textContent=playing?'結束練習':'開始標記練習'
- if(playing){score=0;x=14;z=-7;yaw=Math.PI;pitch=.12;lookout=0;for(const target of targets)target.visible=true;updateGameHud()}
- else for(const target of targets)target.visible=false
+ if(playing){score=0;opponentScore=0;roundOver=false;nextOpponentTag=performance.now()+12000;x=14;z=-7;yaw=Math.PI;pitch=.12;lookout=0;for(const target of targets)target.visible=true;bot.visible=true;updateGameHud()}
+ else{for(const target of targets)target.visible=false;bot.visible=false;gameButton.textContent='開始標記練習'}
 }
 const overhead=new T.OrthographicCamera(-1,1,1,-1,.1,500)
 const labels=document.querySelector('#names')
@@ -1101,7 +1111,7 @@ el.addEventListener('pointerup',e=>{
  const pointer=new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
  const ray=new T.Raycaster();ray.setFromCamera(pointer,cam)
  const hit=ray.intersectObjects(targets.filter(target=>target.visible).flatMap(target=>target.children),false)[0]
- if(hit){hit.object.parent.visible=false;score++;updateGameHud()}
+ if(hit&&!roundOver){hit.object.parent.visible=false;score++;if(score>=targets.length){roundOver=true;for(const target of targets)target.visible=false}updateGameHud()}
 })
 function free(u,v){return Math.abs(u)<98&&v>-79&&v<81&&!walls.some(([i,j,w,d,diag])=>diag?Math.abs((u-i+v-j)*L)<w&&Math.abs((v-j-u+i)*L)<d:Math.abs(u-i)<w&&Math.abs(v-j)<d)}
 let last=performance.now(),previousFrame
@@ -1110,12 +1120,16 @@ function frame(now){
  const f=Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown)),s=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  const speed=dt*(keys.ShiftLeft||keys.ShiftRight?10:4.8)/Math.max(1,Math.hypot(f,s))
  const dx=speed*(s*Math.cos(yaw)-f*Math.sin(yaw)),dz=speed*(-f*Math.cos(yaw)-s*Math.sin(yaw))
- const state=[x,z,yaw,pitch,lookout,topView,tilted,playing,score,innerWidth,innerHeight].join(',')
+ const state=[x,z,yaw,pitch,lookout,topView,tilted,playing,score,opponentScore,roundOver,innerWidth,innerHeight].join(',')
  if(!playing&&(topView||(!f&&!s))&&state===previousFrame){requestAnimationFrame(frame);return}
  previousFrame=state
  if(playing)for(const [i,target] of targets.entries())if(target.userData.mover){
   target.position.x=target.userData.homeX+Math.sin(now*.00085+i*1.17)*3.4
   target.position.y=1.45+Math.sin(now*.0014+i*.83)*.2
+ }
+ if(playing){
+  bot.position.set(-8+Math.sin(now*.00046)*12,2.45+Math.sin(now*.0011)*.24,fieldZ+13+Math.cos(now*.00034)*4)
+  if(!roundOver&&now>=nextOpponentTag){opponentScore++;nextOpponentTag+=12000;if(opponentScore>=5){roundOver=true;for(const target of targets)target.visible=false}updateGameHud()}
  }
  if(!topView){if(free(x+dx,z))x+=dx;if(free(x,z+dz))z+=dz
  if(f||s)lookout=0;cam.position.set(x,lookout||1.65+elevation(x,z),z);cam.rotation.set(pitch,yaw,0,'YXZ')}
