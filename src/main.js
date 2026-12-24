@@ -1045,6 +1045,23 @@ for(const [g,items] of batches){
 finish.capture(r,scene,windows)
 const mode=document.querySelector('#mode'),map=document.querySelector('#map').getContext('2d')
 let lookout=0,x=gate,z=77,yaw=0,pitch=.27,topView=false,drag,keys={}
+const gameButton=document.querySelector('#gameMode'),gameHud=document.querySelector('#gameHud')
+const targets=[]
+for(const [i,u] of [-28,-14,0,14,28].entries()){
+ const target=new T.Group();target.position.set(u,1.45,fieldZ+2.4)
+ const core=new T.Mesh(new T.SphereGeometry(.31,20,14),new T.MeshStandardMaterial({color:0x9beeff,emissive:0x168db8,emissiveIntensity:1.8,roughness:.3}))
+ const ring=new T.Mesh(new T.TorusGeometry(.52,.075,10,28),new T.MeshStandardMaterial({color:0xc8ff8d,emissive:0x68a832,emissiveIntensity:1.4,roughness:.35}))
+ target.add(core,ring);target.userData.index=i;target.visible=false;scene.add(target);targets.push(target)
+}
+let playing=false,score=0
+function updateGameHud(){gameHud.textContent=score===targets.length?'練習完成！　·　5 / 5':`標記練習　·　${score} / ${targets.length}`}
+gameButton.onclick=()=>{
+ playing=!playing;document.body.classList.toggle('playing',playing)
+ if(playing&&topView)toggle()
+ gameButton.textContent=playing?'結束練習':'開始標記練習'
+ if(playing){score=0;for(const target of targets)target.visible=true;updateGameHud()}
+ else for(const target of targets)target.visible=false
+}
 const overhead=new T.OrthographicCamera(-1,1,1,-1,.1,500)
 const labels=document.querySelector('#names')
 const tags=[...roofs.map(([name,l,t,b,e,n])=>[name,X((l+b)/2),n*3.7,Z((t+e)/2)]),['機踏車停車棚',74,8,7],['圖書館入口',30,1,-17]].map(([name,u,h,v])=>{
@@ -1058,7 +1075,7 @@ let tilted=false
 angle.onclick=()=>{tilted=!tilted;angle.textContent=tilted?'切換正俯視':'切換斜視'}
 function toggle(){topView=!topView;document.body.classList.toggle('air',topView);mode.textContent=topView?'回到步行':'鳥瞰'}
 mode.onclick=toggle
-document.querySelectorAll('footer button:not(#mode)').forEach((b,i)=>b.onclick=()=>{
+document.querySelectorAll('footer button:not(#mode):not(#gameMode)').forEach((b,i)=>b.onclick=()=>{
  lookout=0;[x,z,yaw,pitch]=[[gate,77,0,.27],[-2,26,0,.04],[0,-15,0,.25],[36,4,-Math.PI/2,.23]][i]
  if(topView)toggle()
 })
@@ -1070,10 +1087,21 @@ for(const b of document.querySelectorAll('#pad button')){
  b.onlostpointercapture=()=>keys[b.dataset.k]=false
 }
 const el=r.domElement
+let pressPoint=null
 el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]}
 el.onlostpointercapture=()=>drag=null
 el.onpointermove=e=>{if(drag&&!topView){
  yaw-=(e.clientX-drag[0])*.005;pitch=T.MathUtils.clamp(pitch-(e.clientY-drag[1])*.005,-1.3,1.3);drag=[e.clientX,e.clientY]}}
+el.addEventListener('pointerdown',e=>{pressPoint=[e.clientX,e.clientY]})
+el.addEventListener('pointerup',e=>{
+ if(!playing||topView||!pressPoint)return
+ const moved=Math.hypot(e.clientX-pressPoint[0],e.clientY-pressPoint[1]);pressPoint=null
+ if(moved>7)return
+ const pointer=new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
+ const ray=new T.Raycaster();ray.setFromCamera(pointer,cam)
+ const hit=ray.intersectObjects(targets.filter(target=>target.visible).flatMap(target=>target.children),false)[0]
+ if(hit){hit.object.parent.visible=false;score++;updateGameHud()}
+})
 function free(u,v){return Math.abs(u)<98&&v>-79&&v<81&&!walls.some(([i,j,w,d,diag])=>diag?Math.abs((u-i+v-j)*L)<w&&Math.abs((v-j-u+i)*L)<d:Math.abs(u-i)<w&&Math.abs(v-j)<d)}
 let last=performance.now(),previousFrame
 function frame(now){
@@ -1081,7 +1109,7 @@ function frame(now){
  const f=Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown)),s=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  const speed=dt*(keys.ShiftLeft||keys.ShiftRight?10:4.8)/Math.max(1,Math.hypot(f,s))
  const dx=speed*(s*Math.cos(yaw)-f*Math.sin(yaw)),dz=speed*(-f*Math.cos(yaw)-s*Math.sin(yaw))
- const state=[x,z,yaw,pitch,lookout,topView,tilted,innerWidth,innerHeight].join(',')
+ const state=[x,z,yaw,pitch,lookout,topView,tilted,playing,score,innerWidth,innerHeight].join(',')
  if((topView||(!f&&!s))&&state===previousFrame){requestAnimationFrame(frame);return}
  previousFrame=state
  if(!topView){if(free(x+dx,z))x+=dx;if(free(x,z+dz))z+=dz

@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright-core')
+
+;(async()=>{
+ const T=await import('three')
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ try{
+  const page=await browser.newPage({viewport:{width:900,height:650}})
+  await page.goto('file://'+process.cwd()+'/index.html')
+  await page.locator('select').evaluate(el=>{el.value='3';el.dispatchEvent(new Event('change',{bubbles:true}))})
+  const button=page.locator('#gameMode'),hud=page.locator('#gameHud')
+  assert.equal(await button.innerText(),'開始標記練習')
+  await button.click()
+  assert.equal(await button.innerText(),'結束練習')
+  assert.equal(await hud.innerText(),'標記練習　·　0 / 5')
+  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('playing')),true)
+  await page.waitForTimeout(120)
+  const camera=new T.PerspectiveCamera(69,900/650,.06,600)
+  camera.position.set(6,1.65,-4);camera.rotation.set(.16,Math.PI,0,'YXZ');camera.updateMatrixWorld()
+  const point=new T.Vector3(14,1.45,9.6).project(camera)
+  await page.mouse.click((point.x+1)*450,(1-point.y)*325)
+  assert.equal(await hud.innerText(),'標記練習　·　1 / 5')
+  await button.click()
+  assert.equal(await button.innerText(),'開始標記練習')
+  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('playing')),false)
+  console.log('game mode start, target hit, score, and exit passed')
+ }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1})
